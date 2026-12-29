@@ -142,9 +142,9 @@ function withdraw(){let id=document.getElementById('wid').value.trim(),m=documen
 function taskDemo(){document.getElementById('taskBtn').textContent='Скоро';document.getElementById('feedback').textContent='Проверка подписки подключается через сервер.';haptic()}
 function copyRef(){const el=document.getElementById('refLink');if(el.value.startsWith('http'))navigator.clipboard?.writeText(el.value)}
 function initTelegram(){try{const tg=window.Telegram?.WebApp;if(!tg)return;tg.ready();tg.expand();const u=tg.initDataUnsafe?.user;if(u){document.getElementById('playerName').textContent=[u.first_name,u.last_name].filter(Boolean).join(' ')||'Игрок CFApp';document.getElementById('playerId').textContent='Telegram ID: '+u.id;document.getElementById('avatar').textContent=(u.first_name||'C').slice(0,1).toUpperCase()+(u.last_name||'F').slice(0,1).toUpperCase();if(u.photo_url){const img=document.createElement('img');img.src=u.photo_url;img.alt='';img.style='width:100%;height:100%;object-fit:cover;border-radius:19px';document.getElementById('avatar').textContent='';document.getElementById('avatar').appendChild(img)}document.getElementById('refLink').value='Реферальная ссылка появится после подключения бота'}}catch(e){console.warn(e)}}
-async function loadTgs(containerId,fileName){const el=document.getElementById(containerId);if(!el||!window.pako||!window.lottie)return;try{const response=await fetch('assets/'+fileName);if(!response.ok)throw new Error('HTTP '+response.status);const compressed=new Uint8Array(await response.arrayBuffer());const json=JSON.parse(pako.ungzip(compressed,{to:'string'}));lottie.loadAnimation({container:el,renderer:'svg',loop:true,autoplay:true,animationData:json});}catch(e){console.warn('Не удалось загрузить стикер '+fileName,e)}}
-coins=Number(localStorage.getItem('cfapp_coins')||0);getDailySession();load();update();icons();initTelegram();
-loadTgs('duckHome','theutyaduck-01.tgs');loadTgs('duckFriends','theutyaduck-08.tgs');loadTgs('rewardDuck','theutyaduck-39.tgs');
+loadTgs('duckHome','theutyaduck-01.tgs');
+loadTgs('duckFriends','theutyaduck-08.tgs');
+loadTgs('rewardDuck','theutyaduck-39.tgs');;
 </script>
 </body>
 </html>
