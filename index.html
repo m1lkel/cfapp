@@ -41,7 +41,7 @@ button,input{font:inherit}button{color:inherit}.app{width:min(100%,520px);margin
   <div class="section-head"><h2>Викторина</h2></div>
   <div class="card" id="quizCard"><div id="quizStart"><div class="quiz-top"><span class="card-title">Проверь себя</span><span class="pill">10 вопросов</span></div><p class="muted tiny" style="margin:5px 0 13px">На каждый вопрос — 30 секунд. Ошибка или окончание времени завершит попытку до завтра.</p><button class="primary wide" id="startQuizBtn" onclick="startQuiz()">Начать викторину <i data-lucide="play"></i></button><div class="feedback" id="startFeedback"></div></div>
   <div id="quizActive" hidden><div class="quiz-top"><span class="card-title">Проверь себя</span><span class="pill" id="counter">1 / 10</span></div><div class="quiz-clock"><div class="clock-track"><div class="clock-fill" id="clockFill"></div></div><span class="clock-label" id="clockLabel">30 сек.</span></div><div class="question" id="question"></div><div class="answers" id="answers"></div><div class="feedback" id="feedback">Выбери один вариант ответа.</div><div id="rewardDuck" class="duck-reward" hidden></div></div><div class="quiz-locked" id="cooldownBox" hidden style="margin-top:12px">Следующая викторина будет доступна через <strong id="cooldownTimer">24:00:00</strong>.</div></div>
-  <div class="section-head"><h2>Задания</h2><span class="muted tiny">БОНУСЫ</span></div><div class="card task"><div class="task-icon"><i data-lucide="send"></i></div><div class="task-info"><strong>Подписка на канал</strong><span>Открой канал и выполни задание</span></div><span class="reward">+50</span><button class="btn-small" id="taskBtn" onclick="taskDemo()">Открыть</button></div>
+  <div class="section-head"><h2>Задания</h2><span class="muted tiny">БОНУСЫ</span></div><div class="card task"><div class="task-icon"><i data-lucide="send"></i></div><div class="task-info"><strong>Подписка на канал</strong><span>Открой канал и выполни задание</span></div><span class="reward">+25</span><button class="btn-small" id="taskBtn" onclick="taskDemo()">Открыть канал</button></div>
 <div class="section-head"><h2>Сообщество</h2><span class="muted tiny">CFAPP</span></div>
 <div class="tiles">
 <button class="tile" onclick="showPage('leaderboard')" style="text-align:left;color:inherit"><div class="tile-icon"><i data-lucide="trophy"></i></div><div class="num" style="font-size:14px">Рейтинг</div><div class="cap">Таблица игроков</div></button>
@@ -164,7 +164,35 @@ function load(){renderQuiz()}function update(){localStorage.setItem('cfapp_stats
 function saveId(){gameAccountId=document.getElementById('gameid').value.trim();localStorage.setItem('cfapp_game_id',gameAccountId);document.getElementById('wid').value=gameAccountId;document.getElementById('idmsg').textContent=gameAccountId?'Игровой ID сохранён на этом устройстве. Проверка владения пока не подключена.':'Введи Account ID перед сохранением.';haptic()}
 function pick(n,el){amount=n;document.querySelectorAll('#amounts button').forEach(x=>x.classList.remove('selected'));el.classList.add('selected');haptic()}
 function withdraw(){let id=document.getElementById('wid').value.trim(),m=document.getElementById('wmsg');if(!amount)m.textContent='Сначала выбери сумму.';else if(!id)m.textContent='Введи игровой Account ID.';else if(coins<amount)m.textContent='Недостаточно COINS.';else m.textContent='Это предпросмотр — реальная заявка не отправлена.'}
-function taskDemo(){document.getElementById('taskBtn').textContent='Скоро';document.getElementById('feedback').textContent='Проверка подписки подключается через сервер.';haptic()}
+async function taskDemo(){
+  const btn=document.getElementById('taskBtn');
+  const API='https://cfapp-api.cfapp-project.workers.dev';
+  const tg=window.Telegram?.WebApp;
+  if(!tg?.initData){btn.textContent='Открой через Telegram';document.getElementById('taskBtn').disabled=true;return}
+  if(btn.dataset.step!=='verify'){
+    btn.dataset.step='verify';btn.textContent='Проверить подписку';
+    const url='https://t.me/cfapp_official';
+    try{tg.openTelegramLink(url)}catch(e){window.open(url,'_blank','noopener')}
+    return;
+  }
+  btn.disabled=true;btn.textContent='Проверяем…';
+  try{
+    const response=await fetch(API+'/api/tasks/verify-subscription',{method:'POST',headers:{'X-Telegram-Init-Data':tg.initData}});
+    const data=await response.json();
+    if(!response.ok||!data.ok)throw new Error(data.error?.message||data.error||('Ошибка сервера '+response.status));
+    if(data.awarded){
+      coins=Math.max(coins,Number(data.user?.coins)||0);
+      localStorage.setItem('cfapp_coins',String(coins));update();
+      addNotification('Задание выполнено','Начислено 25 COINS за подписку на @cfapp_official.');
+      btn.textContent='Получено +25';
+    }else{btn.textContent='Уже выполнено'}
+    btn.dataset.step='done';
+  }catch(e){
+    btn.disabled=false;btn.textContent='Проверить ещё раз';
+    document.getElementById('startFeedback').textContent=e.message||'Не удалось проверить подписку.';
+  }
+  haptic();
+}
 function copyRef(){const el=document.getElementById('refLink');if(el.value.startsWith('http'))navigator.clipboard?.writeText(el.value)}
 async function initTelegram(){
   const statusEl=document.getElementById('linkStatus');
@@ -202,12 +230,12 @@ async function initTelegram(){
     if(hintEl)hintEl.textContent='Отправляем данные на сервер CFApp.';
     const response=await fetch(API+'/api/me',{
       method:'GET',
-      headers:{'Authorization':'tma '+tg.initData}
+      headers:{'X-Telegram-Init-Data':tg.initData}
     });
     let data={};
     try{data=await response.json()}catch(e){}
     if(!response.ok||!data.ok){
-      throw new Error(data.error||('Сервер вернул ошибку HTTP '+response.status));
+      throw new Error(data.error?.message||data.error||('Сервер вернул ошибку HTTP '+response.status));
     }
     window.cfappApiUser=data.user||null;
     if(statusEl)statusEl.textContent='Telegram подтверждён';
