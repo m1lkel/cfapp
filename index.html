@@ -171,7 +171,7 @@ async function taskDemo(){
   if(!tg?.initData){
     btn.disabled=false;
     btn.textContent='Открыть через Telegram';
-    window.open('https://t.me/cfapp_official','_blank','noopener');
+    window.location.href='https://t.me/cfapp_official';
     return;
   }
   if(btn.dataset.step!=='verify'){
