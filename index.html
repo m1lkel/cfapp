@@ -168,7 +168,12 @@ async function taskDemo(){
   const btn=document.getElementById('taskBtn');
   const API='https://cfapp-api.cfapp-project.workers.dev';
   const tg=window.Telegram?.WebApp;
-  if(!tg?.initData){btn.textContent='Открой через Telegram';document.getElementById('taskBtn').disabled=true;return}
+  if(!tg?.initData){
+    btn.disabled=false;
+    btn.textContent='Открыть через Telegram';
+    window.open('https://t.me/cfapp_official','_blank','noopener');
+    return;
+  }
   if(btn.dataset.step!=='verify'){
     btn.dataset.step='verify';btn.textContent='Проверить подписку';
     const url='https://t.me/cfapp_official';
