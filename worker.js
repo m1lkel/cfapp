@@ -46,6 +46,35 @@ export default {
         return jsonResponse({ ok: true, status: "healthy" }, 200, corsHeaders);
       }
 
+      if (url.pathname === "/health/bot") {
+        if (request.method !== "GET") {
+          return methodNotAllowed("GET, OPTIONS", corsHeaders);
+        }
+        const token = requireBotToken(env);
+        const telegramResponse = await fetch(
+          `https://api.telegram.org/bot${token}/getMe`,
+        );
+        const telegramResult = await telegramResponse.json();
+        if (!telegramResponse.ok || !telegramResult.ok) {
+          return jsonError(
+            502,
+            "BOT_TOKEN_REJECTED",
+            "Telegram did not accept the configured bot token.",
+            corsHeaders,
+          );
+        }
+        return jsonResponse(
+          {
+            ok: true,
+            botUsername: telegramResult.result?.username ?? null,
+            expectedBotUsername: BOT_USERNAME,
+            matchesExpectedBot: telegramResult.result?.username === BOT_USERNAME,
+          },
+          200,
+          corsHeaders,
+        );
+      }
+
       if (url.pathname === "/api/me") {
         if (request.method !== "GET") {
           return methodNotAllowed("GET, OPTIONS", corsHeaders);
@@ -193,6 +222,11 @@ export default {
       throw new HttpError(404, "ROUTE_NOT_FOUND", "The requested route was not found.");
     } catch (error) {
       if (error instanceof HttpError) {
+        console.warn("CFAPP_REQUEST_REJECTED", {
+          code: error.code,
+          status: error.status,
+          message: error.message,
+        });
         return jsonError(
           error.status,
           error.code,
